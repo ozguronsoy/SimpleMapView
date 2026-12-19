@@ -21,6 +21,14 @@ isEmpty(SIMPLE_MAP_VIEW_BUILD_QML) {
     QML_IMPORT_NAME = $$SIMPLE_MAP_VIEW_QML_URI
     QML_DESIGNER_IMPORT_PATH = $$SIMPLE_MAP_VIEW_QML_URI
     QML_IMPORT_MAJOR_VERSION = $$SIMPLE_MAP_VIEW_VERSION_MAJOR
+    # Generate the qmltypes/registrar artefacts for the QML_ELEMENT types
+    # above, otherwise the engine cannot resolve the module at runtime
+    # when this file is included into an application project.
+    CONFIG += qmltypes
+    # The generated registrar includes the QML_ELEMENT headers by base
+    # name (e.g. <MapRect.h>), so this directory has to be on the include
+    # path too, not just the parent include/ directory.
+    INCLUDEPATH += $$PWD/include/SimpleMapView
 }
 
 INCLUDEPATH += $$PWD/include

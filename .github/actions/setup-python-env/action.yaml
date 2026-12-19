@@ -5,9 +5,6 @@ inputs:
   python_version:
     description: 'The version of Python.'
     required: true
-  qt_version:
-    description: 'The version of Qt.'
-    required: true
 
 runs:
   using: "composite"
@@ -21,7 +18,7 @@ runs:
       shell: bash
       run: |
         pip install --upgrade pip
-        pip install pytest pytest-qt scikit-build-core PySide6==${{ inputs.qt_version }} shiboken6==${{ inputs.qt_version }} shiboken6_generator==${{ inputs.qt_version }}
+        pip install pytest pytest-qt scikit-build-core "PySide6==6.12.*" "shiboken6==6.12.*" "shiboken6_generator==6.12.*"
 
     - name: Install Dependencies (Linux)
       if: runner.os == 'Linux'

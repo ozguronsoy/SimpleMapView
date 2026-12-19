@@ -1,11 +1,6 @@
 name: 'Setup Qt Environment'
 description: 'Installs Xvfb and Qt'
 
-inputs:
-  qt_version:
-    description: 'The version of Qt.'
-    required: true
-
 runs:
   using: "composite"
   steps:
@@ -17,7 +12,7 @@ runs:
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
-        version: ${{ inputs.qt_version }}
+        version: '6.12.*'
         target: desktop
         modules: 'qtpositioning'
         cached: true

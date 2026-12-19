@@ -2,27 +2,20 @@ name: Tests
 
 on:
   push:
+    branches: [ "main" ]
   pull_request:
   workflow_dispatch:
 
 jobs:
   Core:
-    name: ${{ matrix.os }} - ${{ matrix.config_name }} - Qt ${{ matrix.qt_version }}
+    name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        config_name: [Widgets, QML]
-        qt_version: [6.10.1, 6.10.2]
-        include:
-          - config_name: "Widgets"
-            cmake_flags: "-DSIMPLE_MAP_VIEW_BUILD_TESTS=ON"
-            build_type: "Debug"
-          
-          - config_name: "QML"
-            cmake_flags: "-DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON"
-            build_type: "Debug"
+    env:
+      XVFB: ${{ startsWith(matrix.os, 'ubuntu') && 'xvfb-run' || '' }}
 
     steps:
       - name: Checkout
@@ -30,43 +23,30 @@ jobs:
 
       - name: Setup Qt Environment
         uses: ./.github/actions/setup-qt-env
-        with:
-          qt_version: ${{ matrix.qt_version }}
-          
-      - name: Configure CMake
+
+      - name: Widgets
         shell: bash
         run: |
-          mkdir build
-          cd build
-          cmake .. ${{ matrix.cmake_flags }} -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          cmake -S . -B build-widgets -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-widgets --config Debug
+          $XVFB ctest --test-dir build-widgets -C Debug --output-on-failure
 
-      - name: Build
+      - name: QML
         shell: bash
-        working-directory: build
         run: |
-          cmake --build . --config ${{ matrix.build_type }}
-
-      - name: Run (Linux)
-        if: runner.os == 'Linux'
-        working-directory: build
-        run: xvfb-run ctest --output-on-failure
-
-      - name: Run (Windows / macOS)
-        if: runner.os != 'Linux'
-        shell: bash
-        working-directory: build
-        run: ctest -C ${{ matrix.build_type }} --output-on-failure
+          cmake -S . -B build-qml -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-qml --config Debug
+          $XVFB ctest --test-dir build-qml -C Debug --output-on-failure
 
   Python:
-    name: ${{ matrix.os }} - Qt ${{ matrix.qt_version }} - Python ${{ matrix.python_version }}
+    name: ${{ matrix.os }} - Python ${{ matrix.python_version }}
     needs: Core
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python_version: ['3.10', '3.11', '3.12', '3.13']
-        qt_version: [6.10.1, 6.10.2]
+        os: [ubuntu-24.04, windows-latest]
+        python_version: ['3.10', '3.15']
     
     steps:
       - name: Checkout
@@ -74,14 +54,11 @@ jobs:
 
       - name: Setup Qt Environment
         uses: ./.github/actions/setup-qt-env
-        with:
-          qt_version: ${{ matrix.qt_version }}
 
       - name: Setup Python Environment
         uses: ./.github/actions/setup-python-env
         with:
           python_version: ${{ matrix.python_version }}
-          qt_version: ${{ matrix.qt_version }}
 
       - name: Install Bindings
         shell: bash

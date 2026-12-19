@@ -15,4 +15,7 @@ runs:
         version: '6.12.*'
         target: desktop
         modules: 'qtpositioning'
-        cached: true
+        # aqtinstall 3.3.0 can't install Qt 6.11+ on Windows. Remove once a newer version is released.
+        # https://github.com/jurplel/install-qt-action/issues/374
+        aqtsource: ${{ runner.os == 'Windows' && 'git+https://github.com/miurahr/aqtinstall.git@076e1659807d0b362a3ed684d54c2e9c775eb9c7' || '' }}
+        cache: true

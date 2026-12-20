@@ -1,0 +1,125 @@
+name: PyPI
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  Build:
+    name: Build - ${{ matrix.os }} - v${{ matrix.python_version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-26]
+        python_version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0' # same as the PySide6 wheels
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Qt Environment
+        uses: ./.github/actions/setup-qt-env
+
+      - name: Setup Python Environment
+        uses: ./.github/actions/setup-python-env
+        with:
+          python_version: ${{ matrix.python_version }}
+
+      - name: Build Wheel
+        shell: bash
+        env:
+          PYTHONIOENCODING: utf-8
+        run: pip wheel . --no-build-isolation --no-deps -w dist
+
+      # PyPI only accepts manylinux wheels. Qt, PySide6 and Shiboken are not bundled, they come from PySide6.
+      - name: Repair Wheel (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          pip install auditwheel patchelf
+          auditwheel repair dist/*.whl -w repaired --exclude 'libQt6*' --exclude 'libpyside6*' --exclude 'libshiboken6*'
+          rm dist/*.whl
+          mv repaired/*.whl dist/
+
+      - name: Upload Wheel
+        uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.python_version }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  Test:
+    name: Test - ${{ matrix.os }} - v${{ matrix.python_version }}
+    needs: Build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-26]
+        python_version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+    env:
+      XVFB: ${{ startsWith(matrix.os, 'ubuntu') && 'xvfb-run' || '' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python_version }}
+
+      - name: Install System Libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgl1 libdbus-1-3 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xfixes0 libxcb-xinerama0
+
+      - name: Download Wheel
+        uses: actions/download-artifact@v8
+        with:
+          name: wheel-${{ matrix.os }}-${{ matrix.python_version }}
+          path: dist
+
+      - name: Install Wheel
+        shell: bash
+        run: pip install dist/*.whl pytest pytest-qt
+
+      - name: Run
+        shell: bash
+        run: $XVFB pytest
+
+  Publish:
+    name: Publish
+    needs: Test
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download Wheels
+        uses: actions/download-artifact@v8
+        with:
+          pattern: wheel-*
+          path: dist
+          merge-multiple: true
+
+      - name: Check Version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          ls dist
+          if ls dist | grep -vF "pysimplemapview-$VERSION-"; then
+            echo "::error::The release tag is $GITHUB_REF_NAME, but the wheels above have a different version."
+            exit 1
+          fi
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1

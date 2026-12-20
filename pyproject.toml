@@ -12,8 +12,15 @@ build-backend = "scikit_build_core.build"
 name = "PySimpleMapView"
 version = "1.2.2"
 description = "Python bindings for the SimpleMapView C++ Qt Widget"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 requires-python = ">=3.10,<3.16"
 dependencies = ["PySide6~=6.12.1"]
+
+[project.urls]
+Repository = "https://github.com/ozguronsoy/SimpleMapView"
+Issues = "https://github.com/ozguronsoy/SimpleMapView/issues"
 
 [tool.scikit-build]
 cmake.build-type = "Release"

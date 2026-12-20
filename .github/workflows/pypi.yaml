@@ -3,6 +3,7 @@ name: PyPI
 on:
   release:
     types: [published]
+  pull_request: # TEMP: test the wheels in the PR, remove before merging
 
 permissions:
   contents: read
@@ -98,6 +99,7 @@ jobs:
   Publish:
     name: Publish
     needs: Test
+    if: github.event_name == 'release' # TEMP: never publish from the PR, remove before merging
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

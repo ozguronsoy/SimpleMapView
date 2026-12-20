@@ -22,6 +22,8 @@ A Qt widget for rendering tile maps.
 - [QML](#qml)
 - [Python](#python)
 - [Using Offline Maps](#using-offline-maps)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Setup
 
@@ -333,3 +335,13 @@ mapView->setTileServer("path/to/offline-tiles");
 ```
 
 ``downloadTiles`` method also generates a ``qrc`` file so one can use the resource system. However, this is not recommended for large maps, as it increases compile time and can significantly bloat the executable.
+
+## Contributing
+
+All kinds of contributions are welcome, including bug reports, feature ideas, documentation and code.
+
+To contribute code, fork the repo, create a branch for your changes, and open a pull request.
+
+## License
+
+This project is licensed under the [BSD 3-Clause License](LICENSE).

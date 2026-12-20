@@ -289,7 +289,13 @@ Window {
 
 ## Python
 
-To use ``SimpleMapView`` in ``PySide6`` applications, you have to build and install the **python module** by running ``pip install .`` command on the project's root.
+To use ``SimpleMapView`` in ``PySide6`` applications, install it from PyPI:
+
+```
+pip install PySimpleMapView
+```
+
+To build it from source instead, run ``pip install .`` on the project's root. This requires Qt 6.12 and a C++ compiler, plus ``libclang`` on Linux.
 
 Here is a simple example on how to use in python:
 

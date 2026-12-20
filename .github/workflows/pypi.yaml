@@ -98,7 +98,6 @@ jobs:
   Publish:
     name: Publish
     needs: Test
-    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

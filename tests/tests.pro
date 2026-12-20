@@ -1,8 +1,3 @@
-# Builds the C++ tests with qmake, including the library the same way an application does.
-#   qmake tests.pro                                -> widgets
-#   qmake tests.pro SIMPLE_MAP_VIEW_BUILD_QML=1    -> QML
-# Run the tests with "make check" ("nmake check" on Windows).
-
 TEMPLATE = app
 TARGET = SimpleMapViewTests
 

@@ -16,6 +16,7 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     env:
       XVFB: ${{ startsWith(matrix.os, 'ubuntu') && 'xvfb-run' || '' }}
+      MAKE_TOOL: ${{ startsWith(matrix.os, 'windows') && 'nmake' || 'make -j4' }}
 
     steps:
       - name: Checkout
@@ -24,33 +25,78 @@ jobs:
       - name: Setup Qt Environment
         uses: ./.github/actions/setup-qt-env
 
-      - name: Widgets (Debug)
+      - name: CMake - Widgets (Debug)
         shell: bash
         run: |
           cmake -S . -B build-widgets-debug -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
-          cmake --build build-widgets-debug --config Debug
+          cmake --build build-widgets-debug --config Debug --parallel 4
           $XVFB ctest --test-dir build-widgets-debug -C Debug --output-on-failure
 
-      - name: Widgets (Release)
+      - name: CMake - Widgets (Release)
         shell: bash
         run: |
           cmake -S . -B build-widgets-release -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-widgets-release --config Release
+          cmake --build build-widgets-release --config Release --parallel 4
           $XVFB ctest --test-dir build-widgets-release -C Release --output-on-failure
 
-      - name: QML (Debug)
+      - name: CMake - QML (Debug)
         shell: bash
         run: |
           cmake -S . -B build-qml-debug -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
-          cmake --build build-qml-debug --config Debug
+          cmake --build build-qml-debug --config Debug --parallel 4
           $XVFB ctest --test-dir build-qml-debug -C Debug --output-on-failure
 
-      - name: QML (Release)
+      - name: CMake - QML (Release)
         shell: bash
         run: |
           cmake -S . -B build-qml-release -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-qml-release --config Release
+          cmake --build build-qml-release --config Release --parallel 4
           $XVFB ctest --test-dir build-qml-release -C Release --output-on-failure
+
+      # qmake and nmake need the compiler environment, CMake finds it by itself
+      - name: Setup MSVC Environment (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          cd /d "%ProgramFiles(x86)%\Microsoft Visual Studio\Installer"
+          for /f "delims=" %%i in ('vswhere.exe -latest -property installationPath') do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          where nmake || exit /b 1
+          >>"%GITHUB_ENV%" echo PATH=%PATH%
+          >>"%GITHUB_ENV%" echo INCLUDE=%INCLUDE%
+          >>"%GITHUB_ENV%" echo LIB=%LIB%
+          >>"%GITHUB_ENV%" echo LIBPATH=%LIBPATH%
+
+      - name: qmake - Widgets (Debug)
+        shell: pwsh # bash on Windows shadows the MSVC linker
+        run: |
+          mkdir build-qmake-widgets-debug
+          cd build-qmake-widgets-debug
+          qmake ../tests/tests.pro CONFIG+=debug
+          ${{ env.XVFB }} ${{ env.MAKE_TOOL }} check
+
+      - name: qmake - Widgets (Release)
+        shell: pwsh
+        run: |
+          mkdir build-qmake-widgets-release
+          cd build-qmake-widgets-release
+          qmake ../tests/tests.pro CONFIG+=release
+          ${{ env.XVFB }} ${{ env.MAKE_TOOL }} check
+
+      - name: qmake - QML (Debug)
+        shell: pwsh
+        run: |
+          mkdir build-qmake-qml-debug
+          cd build-qmake-qml-debug
+          qmake ../tests/tests.pro CONFIG+=debug SIMPLE_MAP_VIEW_BUILD_QML=1
+          ${{ env.XVFB }} ${{ env.MAKE_TOOL }} check
+
+      - name: qmake - QML (Release)
+        shell: pwsh
+        run: |
+          mkdir build-qmake-qml-release
+          cd build-qmake-qml-release
+          qmake ../tests/tests.pro CONFIG+=release SIMPLE_MAP_VIEW_BUILD_QML=1
+          ${{ env.XVFB }} ${{ env.MAKE_TOOL }} check
 
   Python:
     name: Test Python - ${{ matrix.os }} - v${{ matrix.python_version }}

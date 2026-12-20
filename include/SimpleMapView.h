@@ -280,6 +280,7 @@ private:
 	QVector<QString> m_backupTileServers;
 	QTimer m_tileServerTimer; // tries to connect to the current server, or one of the backup servers, periodically.
 	size_t m_backupTileServerIndex;
+	QNetworkReply* m_tileServerReply = nullptr; // pending tile server change, the latest request wins.
 
 	bool m_lockZoom;
 	bool m_lockGeolocation;

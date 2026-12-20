@@ -1,6 +1,7 @@
 #include "SimpleMapView.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <QRegularExpression>
 #include <QPainter>
 #include <QPainterPath>
@@ -202,6 +203,13 @@ void SimpleMapView::setTileServer(const QString& tileServer, bool wait)
 			}
 		};
 
+	// this call replaces any scheduled or pending tile server change
+	m_tileServerTimer.stop();
+	if (QNetworkReply* previousReply = std::exchange(m_tileServerReply, nullptr))
+	{
+		previousReply->abort();
+	}
+
 	if (tileServer.startsWith("http"))
 	{
 		QNetworkRequest request(this->formatTileServerUrlString(tileServer, QPoint(0, 0), 1));
@@ -209,14 +217,26 @@ void SimpleMapView::setTileServer(const QString& tileServer, bool wait)
 		request.setTransferTimeout(5000);
 
 		QNetworkReply* reply = m_networkManager.get(request);
+		m_tileServerReply = reply;
 		auto handleResponse = [this, tileServer, changeTileServer, reply]()
 			{
+				if (m_tileServerReply != reply) // replaced by a newer call
+				{
+					reply->deleteLater();
+					return;
+				}
+				m_tileServerReply = nullptr;
+
 				if (reply->error() == QNetworkReply::NoError)
 				{
 					QImage tileImage;
 					tileImage.loadFromData(reply->readAll());
 					changeTileServer(tileImage.width());
 					m_tileServerSource = TileServerSource::Remote;
+
+					// connected, no need to recover
+					m_tileServerTimer.stop();
+					m_backupTileServerIndex = 0;
 
 					this->updateMap();
 					emit this->tileServerChanged();
@@ -1095,6 +1115,8 @@ void SimpleMapView::checkTileServers()
 	constexpr bool wait = false;
 
 	m_tileServerTimer.stop();
+
+	if (m_tileServerReply != nullptr) return; // already changing the tile server, restarts the timer if it fails
 
 	if (m_backupTileServerIndex > m_backupTileServers.size())
 		m_backupTileServerIndex = 0;

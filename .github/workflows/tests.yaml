@@ -2,27 +2,20 @@ name: Tests
 
 on:
   push:
+    branches: [ "main" ]
   pull_request:
   workflow_dispatch:
 
 jobs:
   Core:
-    name: ${{ matrix.os }} - ${{ matrix.config_name }} - Qt ${{ matrix.qt_version }}
+    name: Test Core - ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        config_name: [Widgets, QML]
-        qt_version: [6.10.1, 6.10.2]
-        include:
-          - config_name: "Widgets"
-            cmake_flags: "-DSIMPLE_MAP_VIEW_BUILD_TESTS=ON"
-            build_type: "Debug"
-          
-          - config_name: "QML"
-            cmake_flags: "-DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON"
-            build_type: "Debug"
+    env:
+      XVFB: ${{ startsWith(matrix.os, 'ubuntu') && 'xvfb-run' || '' }}
 
     steps:
       - name: Checkout
@@ -30,43 +23,46 @@ jobs:
 
       - name: Setup Qt Environment
         uses: ./.github/actions/setup-qt-env
-        with:
-          qt_version: ${{ matrix.qt_version }}
-          
-      - name: Configure CMake
+
+      - name: Widgets (Debug)
         shell: bash
         run: |
-          mkdir build
-          cd build
-          cmake .. ${{ matrix.cmake_flags }} -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          cmake -S . -B build-widgets-debug -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-widgets-debug --config Debug
+          $XVFB ctest --test-dir build-widgets-debug -C Debug --output-on-failure
 
-      - name: Build
+      - name: Widgets (Release)
         shell: bash
-        working-directory: build
         run: |
-          cmake --build . --config ${{ matrix.build_type }}
+          cmake -S . -B build-widgets-release -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-widgets-release --config Release
+          $XVFB ctest --test-dir build-widgets-release -C Release --output-on-failure
 
-      - name: Run (Linux)
-        if: runner.os == 'Linux'
-        working-directory: build
-        run: xvfb-run ctest --output-on-failure
-
-      - name: Run (Windows / macOS)
-        if: runner.os != 'Linux'
+      - name: QML (Debug)
         shell: bash
-        working-directory: build
-        run: ctest -C ${{ matrix.build_type }} --output-on-failure
+        run: |
+          cmake -S . -B build-qml-debug -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-qml-debug --config Debug
+          $XVFB ctest --test-dir build-qml-debug -C Debug --output-on-failure
+
+      - name: QML (Release)
+        shell: bash
+        run: |
+          cmake -S . -B build-qml-release -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-qml-release --config Release
+          $XVFB ctest --test-dir build-qml-release -C Release --output-on-failure
 
   Python:
-    name: ${{ matrix.os }} - Qt ${{ matrix.qt_version }} - Python ${{ matrix.python_version }}
+    name: Test Python - ${{ matrix.os }} - v${{ matrix.python_version }}
     needs: Core
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python_version: ['3.10', '3.11', '3.12', '3.13']
-        qt_version: [6.10.1, 6.10.2]
+        os: [ubuntu-24.04, windows-latest]
+        python_version: ['3.10', '3.15']
+    env:
+      XVFB: ${{ startsWith(matrix.os, 'ubuntu') && 'xvfb-run' || '' }}
     
     steps:
       - name: Checkout
@@ -74,14 +70,11 @@ jobs:
 
       - name: Setup Qt Environment
         uses: ./.github/actions/setup-qt-env
-        with:
-          qt_version: ${{ matrix.qt_version }}
 
       - name: Setup Python Environment
         uses: ./.github/actions/setup-python-env
         with:
           python_version: ${{ matrix.python_version }}
-          qt_version: ${{ matrix.qt_version }}
 
       - name: Install Bindings
         shell: bash
@@ -89,10 +82,6 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: pip install . --no-build-isolation
 
-      - name: Run (Linux)
-        if: runner.os == 'Linux'
-        run: xvfb-run pytest
-
-      - name: Run (Windows)
-        if: runner.os != 'Linux'
-        run: pytest
+      - name: Run
+        shell: bash
+        run: $XVFB pytest

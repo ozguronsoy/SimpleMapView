@@ -2,9 +2,9 @@
 requires = [
     "scikit-build-core",
     "cmake>=3.20",
-    "PySide6>=6.10.1", 
-    "shiboken6>=6.10.1", 
-    "shiboken6_generator>=6.10.1"
+    "PySide6~=6.12.1",
+    "shiboken6~=6.12.1",
+    "shiboken6_generator~=6.12.1"
 ]
 build-backend = "scikit_build_core.build"
 
@@ -12,6 +12,8 @@ build-backend = "scikit_build_core.build"
 name = "PySimpleMapView"
 version = "1.2.1"
 description = "Python bindings for the SimpleMapView C++ Qt Widget"
+requires-python = ">=3.10,<3.16"
+dependencies = ["PySide6~=6.12.1"]
 
 [tool.scikit-build]
 cmake.build-type = "Release"

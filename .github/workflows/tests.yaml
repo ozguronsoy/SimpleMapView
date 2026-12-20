@@ -8,7 +8,7 @@ on:
 
 jobs:
   Core:
-    name: ${{ matrix.os }}
+    name: Test Core - ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -53,7 +53,7 @@ jobs:
           $XVFB ctest --test-dir build-qml-release -C Release --output-on-failure
 
   Python:
-    name: ${{ matrix.os }} - Python ${{ matrix.python_version }}
+    name: Test Python - ${{ matrix.os }} - v${{ matrix.python_version }}
     needs: Core
     runs-on: ${{ matrix.os }}
     strategy:

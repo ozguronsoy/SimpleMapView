@@ -24,19 +24,33 @@ jobs:
       - name: Setup Qt Environment
         uses: ./.github/actions/setup-qt-env
 
-      - name: Widgets
+      - name: Widgets (Debug)
         shell: bash
         run: |
-          cmake -S . -B build-widgets -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
-          cmake --build build-widgets --config Debug
-          $XVFB ctest --test-dir build-widgets -C Debug --output-on-failure
+          cmake -S . -B build-widgets-debug -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-widgets-debug --config Debug
+          $XVFB ctest --test-dir build-widgets-debug -C Debug --output-on-failure
 
-      - name: QML
+      - name: Widgets (Release)
         shell: bash
         run: |
-          cmake -S . -B build-qml -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
-          cmake --build build-qml --config Debug
-          $XVFB ctest --test-dir build-qml -C Debug --output-on-failure
+          cmake -S . -B build-widgets-release -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-widgets-release --config Release
+          $XVFB ctest --test-dir build-widgets-release -C Release --output-on-failure
+
+      - name: QML (Debug)
+        shell: bash
+        run: |
+          cmake -S . -B build-qml-debug -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-qml-debug --config Debug
+          $XVFB ctest --test-dir build-qml-debug -C Debug --output-on-failure
+
+      - name: QML (Release)
+        shell: bash
+        run: |
+          cmake -S . -B build-qml-release -DSIMPLE_MAP_VIEW_BUILD_QML=ON -DSIMPLE_MAP_VIEW_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-qml-release --config Release
+          $XVFB ctest --test-dir build-qml-release -C Release --output-on-failure
 
   Python:
     name: ${{ matrix.os }} - Python ${{ matrix.python_version }}

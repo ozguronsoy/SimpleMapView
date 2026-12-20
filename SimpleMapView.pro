@@ -21,6 +21,7 @@ isEmpty(SIMPLE_MAP_VIEW_BUILD_QML) {
     QML_IMPORT_NAME = $$SIMPLE_MAP_VIEW_QML_URI
     QML_DESIGNER_IMPORT_PATH = $$SIMPLE_MAP_VIEW_QML_URI
     QML_IMPORT_MAJOR_VERSION = $$SIMPLE_MAP_VIEW_VERSION_MAJOR
+    QML_IMPORT_MINOR_VERSION = $$SIMPLE_MAP_VIEW_VERSION_MINOR
     # Generate the qmltypes/registrar artefacts for the QML_ELEMENT types
     # above, otherwise the engine cannot resolve the module at runtime
     # when this file is included into an application project.
